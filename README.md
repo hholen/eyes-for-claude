@@ -1,12 +1,16 @@
-# Gemini Eyes
+# Eyes for Claude
 
-Give an AI assistant real-time visual awareness by streaming a webcam feed to
-the [Gemini Live API](https://ai.google.dev/gemini-api/docs/live-api). Point
-your camera at whatever you're working on — a circuit board, a whiteboard
-sketch, a document — and query what Gemini sees.
+Claude can read your code, write your tests, and refactor your codebase. But it can't see the thing sitting on your desk.
 
-Built to work with [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
-but works standalone too.
+This gives it eyes. Point a webcam at whatever you're working on — a circuit board, a whiteboard sketch, a document — and Claude can describe, read, and answer questions about what's in front of the camera.
+
+Under the hood, it streams your webcam to Google's [Gemini Live API](https://ai.google.dev/gemini-api/docs/live-api) at 1 frame per second. [Claude Code](https://docs.anthropic.com/en/docs/claude-code) queries it via Bash. Gemini watches silently and builds visual context over time, so it can answer questions about things that happened minutes ago, not just what's on screen right now.
+
+## Why I built this
+
+I was working on a hardware project with Claude Code and kept taking screenshots to show it what was on my desk. That's fine once, but when you're iterating on a physical thing — reading PCB labels, checking wiring, comparing a schematic to reality — the screenshot loop gets old fast.
+
+This keeps a camera pointed at the workspace and lets Claude ask questions about it whenever it needs to. It works standalone too — you don't need Claude Code to use it.
 
 ## How it works
 
@@ -32,14 +36,7 @@ but works standalone too.
 4. `query` sends a text question — Gemini answers based on what it has seen
 5. Session auto-stops after idle timeout (default 120s)
 
-## Requirements
-
-- Python 3.10+
-- macOS (uses AVFoundation for camera access)
-- A [Google AI API key](https://aistudio.google.com/apikey) with Gemini access
-- `ffmpeg` (optional, for iPhone/Continuity Camera support)
-
-## Setup
+## Quick start
 
 ```bash
 git clone https://github.com/hholen/eyes-for-claude.git
@@ -49,7 +46,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Set your API key via environment variable:
+Set your [Google AI API key](https://aistudio.google.com/apikey):
 
 ```bash
 export GOOGLE_API_KEY="your-key-here"
@@ -94,8 +91,9 @@ python gemini_eyes.py start \
 
 ### Using an iPhone (Continuity Camera)
 
-If your iPhone is on the same Apple ID and nearby, it appears as a camera
-device. Use `ffmpeg` to list available cameras:
+Built-in webcams often can't focus close enough for small text. If your iPhone is on the same Apple ID and nearby, it appears as a camera device with much better optics.
+
+List available cameras:
 
 ```bash
 ffmpeg -f avfoundation -list_devices true -i "" 2>&1 | grep video
@@ -107,19 +105,15 @@ Then start with the device index or name:
 python gemini_eyes.py start --camera 1
 ```
 
-The tool tries OpenCV first. If that fails (common with Continuity Camera),
-it falls back to `ffmpeg` with explicit AVFoundation settings for a stable
-connection.
+The tool tries OpenCV first. If that fails (common with Continuity Camera), it falls back to `ffmpeg` with explicit AVFoundation settings for a stable connection.
 
 ### Live preview
 
-Pass `--preview` to start an HTTP server at `http://localhost:7777` showing
-the live camera feed. Useful for checking focus and framing — especially when
-trying to read small text on PCBs or documents.
+Pass `--preview` to start an HTTP server at `http://localhost:7777` showing the live camera feed. Useful for checking focus and framing.
 
 ## Using with Claude Code
 
-From a Claude Code session, you can start Gemini Eyes and query it via Bash:
+From a Claude Code session, start the camera and query it:
 
 ```bash
 python gemini_eyes.py start --camera 1 --preview &
@@ -127,8 +121,7 @@ sleep 8
 python gemini_eyes.py query "Describe the circuit board in front of the camera"
 ```
 
-For a smoother experience, add permission rules to `.claude/settings.local.json`
-so Claude doesn't prompt for each command:
+Add permission rules to `.claude/settings.local.json` so Claude doesn't prompt for each command:
 
 ```json
 {
@@ -140,11 +133,16 @@ so Claude doesn't prompt for each command:
 }
 ```
 
+## Requirements
+
+- Python 3.10+
+- macOS (uses AVFoundation for camera access)
+- A [Google AI API key](https://aistudio.google.com/apikey) with Gemini access
+- `ffmpeg` (optional, for iPhone/Continuity Camera support)
+
 ## Privacy
 
-Webcam frames are streamed to Google's Gemini API for processing. When using
-the API with an API key, Google's terms generally state that inputs are not used
-for model training, but may be logged temporarily for abuse monitoring.
+Webcam frames are streamed to Google's Gemini API for processing. When using the API with an API key, Google's terms generally state that inputs are not used for model training, but may be logged temporarily for abuse monitoring.
 
 - A warning is displayed on every `start`
 - Use `pause` to stop streaming without killing the session
@@ -153,12 +151,14 @@ for model training, but may be logged temporarily for abuse monitoring.
 ## Limitations
 
 - macOS only (AVFoundation camera access)
-- The Gemini Live API model (`gemini-3.1-flash-live-preview`) requires AUDIO
-  response modality — text responses come via output transcription
-- Built-in webcams often can't focus close enough for small text — use an
-  iPhone via Continuity Camera for better results
+- The Gemini Live API model (`gemini-3.1-flash-live-preview`) requires AUDIO response modality — text responses come via output transcription
+- Built-in webcams often can't focus close enough for small text — use an iPhone via Continuity Camera for better results
 - Continuity Camera can be flaky; the ffmpeg fallback helps but isn't perfect
 
 ## License
 
 MIT
+
+---
+
+Built by [Henrik Holen](https://holenventures.substack.com). More tools and writing about building with AI at [Holen Ventures](https://holenventures.substack.com).
